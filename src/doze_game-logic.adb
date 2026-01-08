@@ -1,7 +1,11 @@
+with Ada.Numerics.Discrete_Random;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Text_IO;
 with Calendar;
 with Doze_Game.Logic;
+with Interfaces;
+with Interfaces.C;
+with Raylib;
 
 package body Doze_Game.Logic is
    function To_Normalized
@@ -143,7 +147,7 @@ package body Doze_Game.Logic is
       return True;
    end Is_All_Collapsed;
 
-   procedure Generate_Map (Map : out Map_Type) is
+   procedure Generate_Map (Map : out Map_Type; Player : Player_Type) is
       Generator    : Ada.Numerics.Float_Random.Generator;
       Prob_Map     : Probability_Map := Blank_Probability_Map;
       Min_X, Min_Y : Map_Position;
@@ -188,6 +192,22 @@ package body Doze_Game.Logic is
          end;
       end loop;
 
+      for DY in -1 .. 1 loop
+         for DX in -1 .. 1 loop
+            if Player.X + DX in Map_Position'Range
+              and then Player.Y + DY in Map_Position'Range
+            then
+               for T in Tile_Enum'Range loop
+                  if T = Tile_Water_Deep or else T = Tile_Water_Shallow then
+                     Prob_Map (Player.X + DX, Player.Y + DY) (T) := 0.0;
+                  end if;
+               end loop;
+               Prob_Map (Player.X + DX, Player.Y + DY) :=
+                 To_Normalized (Prob_Map (Player.X + DX, Player.Y + DY));
+            end if;
+         end loop;
+      end loop;
+
       while not Is_All_Collapsed (Prob_Map) loop
          for Y in Map_Position'Range loop
             for X in Map_Position'Range loop
@@ -223,4 +243,84 @@ package body Doze_Game.Logic is
          end loop;
       end loop;
    end Generate_Map;
+
+   Speed_Min : constant Integer := 20;
+   Speed_Max : constant Integer := 400;
+
+   function Default_Player return Player_Type is
+      package Position_Random is new
+        Ada.Numerics.Discrete_Random (Result_SubType => Map_Position);
+      Generator : Position_Random.Generator;
+   begin
+      Position_Random.Reset (Generator);
+      declare
+         Player_X : constant Map_Position :=
+           Position_Random.Random (Generator);
+         Player_Y : constant Map_Position :=
+           Position_Random.Random (Generator);
+      begin
+         return
+           Player_Type'
+             (Health     => 100,
+              Mana       => 30,
+              X          => Player_X,
+              Y          => Player_Y,
+              Prev_X     => Player_X,
+              Prev_Y     => Player_Y,
+              Walk_Delay => 0,
+              Speed      => 20);
+      end;
+   end Default_Player;
+
+   function Player_Walk_Duration
+     (Speed : Integer; FPS : Integer) return Integer
+   is
+      Max_Frac : constant Float := 1.0 / 2.0;
+      Min_Frac : constant Float := 1.0 / 5.0;
+      Normal   : constant Float :=
+        (1.0 - Float (Speed - Speed_Min) / Float (Speed_Max - Speed_Min));
+      Duration : constant Integer :=
+        Integer ((Max_Frac - Min_Frac) * (Normal + Min_Frac) * Float (FPS));
+   begin
+      return Duration;
+   end Player_Walk_Duration;
+
+   procedure Update
+     (Player : in out Player_Type; Map : Map_Type; FPS : Integer)
+   is
+      procedure Move (DX, DY : Integer) is
+      begin
+         if (DX >= 0 or else Player.X /= Map_Position'First)
+           and then (DX <= 0 or else Player.X /= Map_Position'Last)
+           and then (DY >= 0 or else Player.Y /= Map_Position'First)
+           and then (DY <= 0 or else Player.Y /= Map_Position'Last)
+         then
+            if Map (Player.X + DX, Player.Y + DY) = Tile_Water_Deep
+              or else Map (Player.X + DX, Player.Y + DY) = Tile_Water_Shallow
+            then
+               return;
+            end if;
+            Player.Prev_Y := Player.Y;
+            Player.Prev_X := Player.X;
+            Player.X := Player.X + DX;
+            Player.Y := Player.Y + DY;
+            Player.Walk_Delay := Player_Walk_Duration (Player.Speed, FPS);
+         end if;
+      end Move;
+   begin
+      if Player.Walk_Delay > 0 then
+         Player.Walk_Delay := Player.Walk_Delay - 1;
+         return;
+      end if;
+
+      if Raylib.IsKeyDown (Raylib.Key_Right) then
+         Move (1, 0);
+      elsif Raylib.IsKeyDown (Raylib.Key_Left) then
+         Move (-1, 0);
+      elsif Raylib.IsKeyDown (Raylib.Key_Down) then
+         Move (0, 1);
+      elsif Raylib.IsKeyDown (Raylib.Key_Up) then
+         Move (0, -1);
+      end if;
+   end Update;
 end Doze_Game.Logic;

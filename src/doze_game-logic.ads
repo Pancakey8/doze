@@ -62,5 +62,22 @@ package Doze_Game.Logic is
 
    function Blank_Probability_Map return Probability_Map;
 
-   procedure Generate_Map (Map : out Map_Type);
+   type Player_Type is record
+      Health         : Positive;
+      Mana           : Positive;
+      X, Y           : Map_Position;
+      Prev_X, Prev_Y : Map_Position;
+      Walk_Delay     : Integer;
+      Speed          : Integer;
+   end record;
+
+   function Default_Player return Player_Type;
+
+   function Player_Walk_Duration
+     (Speed : Integer; FPS : Integer) return Integer;
+
+   procedure Generate_Map (Map : out Map_Type; Player : Player_Type);
+
+   procedure Update
+     (Player : in out Player_Type; Map : Map_Type; FPS : Integer);
 end Doze_Game.Logic;

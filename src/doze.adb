@@ -1,3 +1,4 @@
+with Ada.Numerics.Discrete_Random;
 with Ada.Text_IO;
 with Raylib;
 with Doze_Game.Logic;
@@ -7,25 +8,33 @@ procedure Doze is
    use Interfaces.C;
    Map           : Doze_Game.Logic.Map_Type;
    Tiles         : Raylib.Texture;
+   Player_Tex    : Raylib.Texture;
    Window_Width  : constant Positive := 800;
    Window_Height : constant Positive := 800;
    Size          : constant Positive :=
      Doze_Game.Logic.Map_Position'Range_Length * 32;
    Top_Pad       : constant Float := Float (Window_Height - Size) / 2.0;
    Left_Pad      : constant Float := Float (Window_Width - Size) / 2.0;
+   Player        : Doze_Game.Logic.Player_Type :=
+     Doze_Game.Logic.Default_Player;
+   Timer         : Integer := 0;
+   FPS           : constant Integer := 60;
 begin
-   Doze_Game.Logic.Generate_Map (Map);
+   Doze_Game.Logic.Generate_Map (Map, Player);
 
    Raylib.InitWindow
      (Interfaces.C.int (Window_Width),
       Interfaces.C.int (Window_Height),
       "Doze");
    Tiles := Raylib.LoadTexture ("resources/sprites/tiles.png");
-   Raylib.SetTargetFPS (60);
+   Player_Tex := Raylib.LoadTexture ("resources/sprites/player.png");
+   Raylib.SetTargetFPS (int (FPS));
    while not Raylib.WindowShouldClose loop
       Raylib.BeginDrawing;
       Raylib.ClearBackground
         (Raylib.Color'(R => 220, G => 220, B => 220, A => 255));
+      Doze_Game.Logic.Update (Player, Map, FPS);
+
       for Y in Doze_Game.Logic.Map_Position'Range loop
          for X in Doze_Game.Logic.Map_Position'Range loop
             declare
@@ -34,15 +43,15 @@ begin
                Tile_X  : constant Integer :=
                  Doze_Game.Logic.Tile_Enum'Pos (Map (X, Y)) * 32;
             begin
-               Ada.Text_IO.Put_Line
-                 ("X="
-                  & X'Image
-                  & ", Y="
-                  & Y'Image
-                  & ", WX="
-                  & World_X'Image
-                  & ", WY="
-                  & World_Y'Image);
+               -- Ada.Text_IO.Put_Line
+               --   ("X="
+               --    & X'Image
+               --    & ", Y="
+               --    & Y'Image
+               --    & ", WX="
+               --    & World_X'Image
+               --    & ", WY="
+               --    & World_Y'Image);
                Raylib.DrawTextureRec
                  (Tiles,
                   Raylib.Rectangle'
@@ -53,17 +62,48 @@ begin
                   Raylib.Vector2'
                     (X => C_float (World_X), Y => C_float (World_Y)),
                   Raylib.Color'(R => 255, G => 255, B => 255, A => 255));
-               -- Raylib.DrawText
-               --   (Integer'Image (Doze_Game.Logic.Tile_Enum'Pos (Map (X, Y))),
-               --    int (World_X),
-               --    int (World_Y),
-               --    12,
-               --    Raylib.Color'(R => 20, G => 20, B => 20, A => 255));
             end;
          end loop;
       end loop;
+
+      declare
+         Current_World_X : constant Float :=
+           Left_Pad + Float (Player.X - 1) * 32.0;
+         Current_World_Y : constant Float :=
+           Top_Pad + Float (Player.Y - 1) * 32.0;
+         Prev_World_X    : constant Float :=
+           Left_Pad + Float (Player.Prev_X - 1) * 32.0;
+         Prev_World_Y    : constant Float :=
+           Top_Pad + Float (Player.Prev_Y - 1) * 32.0;
+         Duration        : constant Integer :=
+           Doze_Game.Logic.Player_Walk_Duration (Player.Speed, FPS);
+         World_X         : constant Float :=
+           Prev_World_X
+           + (Current_World_X - Prev_World_X)
+             * (1.0 - Float (Player.Walk_Delay) / Float (Duration));
+         World_Y         : constant Float :=
+           Prev_World_Y
+           + (Current_World_Y - Prev_World_Y)
+             * (1.0 - Float (Player.Walk_Delay) / Float (Duration));
+         Animation_Frame : constant Integer :=
+           (if Player.Walk_Delay /= 0
+            then Timer / FPS mod 2 + 2
+            else Timer / FPS mod 2);
+      begin
+         Raylib.DrawTextureRec
+           (Player_Tex,
+            Raylib.Rectangle'
+              (X      => 32.0 * C_float (Animation_Frame),
+               Y      => 0.0,
+               Width  => 32.0,
+               Height => 32.0),
+            Raylib.Vector2'(X => C_float (World_X), Y => C_float (World_Y)),
+            Raylib.Color'(R => 255, G => 255, B => 255, A => 255));
+      end;
       Raylib.EndDrawing;
+      Timer := Timer + 1 rem FPS;
    end loop;
    Raylib.UnloadTexture (Tiles);
+   Raylib.UnloadTexture (Player_Tex);
    Raylib.CloseWindow;
 end Doze;
