@@ -53,6 +53,12 @@ begin
                   Raylib.Vector2'
                     (X => C_float (World_X), Y => C_float (World_Y)),
                   Raylib.Color'(R => 255, G => 255, B => 255, A => 255));
+               -- Raylib.DrawText
+               --   (Integer'Image (Doze_Game.Logic.Tile_Enum'Pos (Map (X, Y))),
+               --    int (World_X),
+               --    int (World_Y),
+               --    12,
+               --    Raylib.Color'(R => 20, G => 20, B => 20, A => 255));
             end;
          end loop;
       end loop;

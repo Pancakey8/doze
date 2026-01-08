@@ -28,7 +28,8 @@ package body Doze_Game.Logic is
    end To_Normalized;
 
    function Blank_Probability_Map return Probability_Map
-   is ([others => [others => [others => 1.0]]]);
+   is ([others =>
+          [others => [others => 1.0 / Float (Tile_Enum'Range_Length)]]]);
 
    function Entropy (Probability : Tile_Probability) return Float is
       E : Float := 0.0;
@@ -73,6 +74,9 @@ package body Doze_Game.Logic is
          S := S + N (T);
       end loop;
 
+      -- Ada.Text_IO.Put_Line ("Selected: " & Selected'Image);
+      -- Ada.Text_IO.Put_Line ("Value: " & Map (X, Y)'Image);
+
       if Selected = Tile_Water_Shallow or else Selected = Tile_Water_Deep then
          Water_Count := Water_Count + 1;
       end if;
@@ -89,8 +93,10 @@ package body Doze_Game.Logic is
                         (Map_Position'Range_Length
                          * Map_Position'Range_Length);
                   Water_Scale : constant Float :=
-                    Float'Max (0.0, 1.0 - Water_Frac / 0.4);
+                    Float'Max (0.0, 1.0 - Water_Frac / 0.3);
                begin
+                  -- Ada.Text_IO.Put_Line ("Water_Frac=" & Water_Frac'Image);
+
                   if Neighbor_X in Map_Position'Range
                     and then Neighbor_Y in Map_Position'Range
                   then
@@ -146,6 +152,42 @@ package body Doze_Game.Logic is
    begin
       Ada.Numerics.Float_Random.Reset (Generator);
 
+      for I in 1 .. 2 loop
+         declare
+            Pond_X : constant Map_Position :=
+              Map_Position
+                (Ada.Numerics.Float_Random.Random (Generator)
+                 * Float (Map_Position'Last - 1)
+                 + 1.0);
+            Pond_Y : constant Map_Position :=
+              Map_Position
+                (Ada.Numerics.Float_Random.Random (Generator)
+                 * Float (Map_Position'Last - 1)
+                 + 1.0);
+         begin
+            for DY in -1 .. 1 loop
+               for DX in -1 .. 1 loop
+                  if Pond_X + DX in Map_Position'Range
+                    and then Pond_Y + DY in Map_Position'Range
+                  then
+                     Prob_Map (Pond_X + DX, Pond_Y + DY)
+                       (Tile_Water_Shallow) :=
+                       0.5;
+                     Prob_Map (Pond_X + DX, Pond_Y + DY) (Tile_Water_Deep) :=
+                       0.5;
+                     for T in Tile_Enum'Range loop
+                        if T /= Tile_Water_Deep
+                          and then T /= Tile_Water_Shallow
+                        then
+                           Prob_Map (Pond_X + DX, Pond_Y + DY) (T) := 0.0;
+                        end if;
+                     end loop;
+                  end if;
+               end loop;
+            end loop;
+         end;
+      end loop;
+
       while not Is_All_Collapsed (Prob_Map) loop
          for Y in Map_Position'Range loop
             for X in Map_Position'Range loop
@@ -166,12 +208,18 @@ package body Doze_Game.Logic is
 
       for Y in Map_Position'Range loop
          for X in Map_Position'Range loop
-            for T in Tile_Enum'Range loop
-               if Prob_Map (X, Y) (T) > 1.0E-6 then
-                  Map (X, Y) := T;
-                  exit;
-               end if;
-            end loop;
+            declare
+               Max_Probability : Float := -1.0;
+               Max_Tile        : Tile_Enum;
+            begin
+               for T in Tile_Enum'Range loop
+                  if Prob_Map (X, Y) (T) >= Max_Probability then
+                     Max_Tile := T;
+                     Max_Probability := Prob_Map (X, Y) (T);
+                  end if;
+               end loop;
+               Map (X, Y) := Max_Tile;
+            end;
          end loop;
       end loop;
    end Generate_Map;

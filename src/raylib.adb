@@ -18,4 +18,18 @@ package body Raylib is
       Free (C_Path);
       return Tex;
    end LoadTexture;
+
+   procedure DrawText
+     (Text      : String;
+      Pos_X     : Interfaces.C.int;
+      Pos_Y     : Interfaces.C.int;
+      Font_Size : Interfaces.C.int;
+      Col       : Color)
+   is
+      use Interfaces.C.Strings;
+      C_Text : Interfaces.C.Strings.chars_ptr := New_String (Text);
+   begin
+      DrawText (C_Text, Pos_X, Pos_Y, Font_Size, Col);
+      Free (C_Text);
+   end DrawText;
 end Raylib;

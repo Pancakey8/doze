@@ -71,4 +71,19 @@ package Raylib is
    procedure DrawTextureRec
      (Tex : Texture; Source : Rectangle; Position : Vector2; Tint : Color);
    pragma Import (C, DrawTextureRec, "DrawTextureRec");
+
+   procedure DrawText
+     (Text      : Interfaces.C.Strings.chars_ptr;
+      Pos_X     : Interfaces.C.int;
+      Pos_Y     : Interfaces.C.int;
+      Font_Size : Interfaces.C.int;
+      Col       : Color);
+   pragma Import (C, DrawText, "DrawText");
+
+   procedure DrawText
+     (Text      : String;
+      Pos_X     : Interfaces.C.int;
+      Pos_Y     : Interfaces.C.int;
+      Font_Size : Interfaces.C.int;
+      Col       : Color);
 end Raylib;
