@@ -79,5 +79,5 @@ package Doze_Game.Logic is
    procedure Generate_Map (Map : out Map_Type; Player : Player_Type);
 
    procedure Update
-     (Player : in out Player_Type; Map : Map_Type; FPS : Integer);
+     (Player : in out Player_Type; Map : in out Map_Type; FPS : Integer);
 end Doze_Game.Logic;

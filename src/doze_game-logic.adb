@@ -286,7 +286,7 @@ package body Doze_Game.Logic is
    end Player_Walk_Duration;
 
    procedure Update
-     (Player : in out Player_Type; Map : Map_Type; FPS : Integer)
+     (Player : in out Player_Type; Map : in out Map_Type; FPS : Integer)
    is
       procedure Move (DX, DY : Integer) is
       begin
@@ -305,7 +305,24 @@ package body Doze_Game.Logic is
             Player.X := Player.X + DX;
             Player.Y := Player.Y + DY;
             Player.Walk_Delay := Player_Walk_Duration (Player.Speed, FPS);
+            return;
          end if;
+
+         if DX < 0 and then Player.X = Map_Position'First then
+            Player.X := Map_Position'Last;
+            Player.Prev_X := Map_Position'Last;
+         elsif DX > 0 and then Player.X = Map_Position'Last then
+            Player.X := Map_Position'First;
+            Player.Prev_X := Map_Position'First;
+         elsif DY < 0 and then Player.Y = Map_Position'First then
+            Player.Y := Map_Position'Last;
+            Player.Prev_Y := Map_Position'Last;
+         elsif DY > 0 and then Player.Y = Map_Position'Last then
+            Player.Y := Map_Position'First;
+            Player.Prev_Y := Map_Position'First;
+         end if;
+         Player.Walk_Delay := Player_Walk_Duration (Player.Speed, FPS);
+         Generate_Map (Map, Player);
       end Move;
    begin
       if Player.Walk_Delay > 0 then
