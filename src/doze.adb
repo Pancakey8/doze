@@ -10,7 +10,7 @@ procedure Doze is
    Window_Width  : constant Positive := 800;
    Window_Height : constant Positive := 800;
    Size          : constant Positive :=
-     (Doze_Game.Logic.Map_Position'Range_Length + 1) * 32;
+     Doze_Game.Logic.Map_Position'Range_Length * 32;
    Top_Pad       : constant Float := Float (Window_Height - Size) / 2.0;
    Left_Pad      : constant Float := Float (Window_Width - Size) / 2.0;
 begin
@@ -29,8 +29,8 @@ begin
       for Y in Doze_Game.Logic.Map_Position'Range loop
          for X in Doze_Game.Logic.Map_Position'Range loop
             declare
-               World_X : constant Float := Left_Pad + Float (X) * 32.0;
-               World_Y : constant Float := Top_Pad + Float (Y) * 32.0;
+               World_X : constant Float := Left_Pad + Float (X - 1) * 32.0;
+               World_Y : constant Float := Top_Pad + Float (Y - 1) * 32.0;
                Tile_X  : constant Integer :=
                  Doze_Game.Logic.Tile_Enum'Pos (Map (X, Y)) * 32;
             begin

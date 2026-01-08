@@ -47,9 +47,10 @@ package body Doze_Game.Logic is
    end Entropy;
 
    procedure Collapse
-     (Map       : in out Probability_Map;
-      X, Y      : Map_Position;
-      Generator : Ada.Numerics.Float_Random.Generator)
+     (Map         : in out Probability_Map;
+      X, Y        : Map_Position;
+      Generator   : Ada.Numerics.Float_Random.Generator;
+      Water_Count : in out Integer)
    is
       N        : constant Tile_Probability := To_Normalized (Map (X, Y));
       S        : Float := 0.0;
@@ -72,12 +73,23 @@ package body Doze_Game.Logic is
          S := S + N (T);
       end loop;
 
+      if Selected = Tile_Water_Shallow or else Selected = Tile_Water_Deep then
+         Water_Count := Water_Count + 1;
+      end if;
+
       for DY in -1 .. 1 loop
          for DX in -1 .. 1 loop
             if DX = 0 xor DY = 0 then
                declare
-                  Neighbor_X : constant Integer := X + DX;
-                  Neighbor_Y : constant Integer := Y + DY;
+                  Neighbor_X  : constant Integer := X + DX;
+                  Neighbor_Y  : constant Integer := Y + DY;
+                  Water_Frac  : constant Float :=
+                    Float (Water_Count)
+                    / Float
+                        (Map_Position'Range_Length
+                         * Map_Position'Range_Length);
+                  Water_Scale : constant Float :=
+                    Float'Max (0.0, 1.0 - Water_Frac / 0.4);
                begin
                   if Neighbor_X in Map_Position'Range
                     and then Neighbor_Y in Map_Position'Range
@@ -87,7 +99,14 @@ package body Doze_Game.Logic is
                           Map (Neighbor_X, Neighbor_Y) (T)
                           * Neighbor_Rule (Selected) (T);
                      end loop;
-                     Map (Neighbor_X, Neighbor_Y) := To_Normalized (Map (Neighbor_X, Neighbor_Y));
+                     Map (Neighbor_X, Neighbor_Y) (Tile_Water_Shallow) :=
+                       Map (Neighbor_X, Neighbor_Y) (Tile_Water_Shallow)
+                       * Water_Scale;
+                     Map (Neighbor_X, Neighbor_Y) (Tile_Water_Deep) :=
+                       Map (Neighbor_X, Neighbor_Y) (Tile_Water_Deep)
+                       * Water_Scale;
+                     Map (Neighbor_X, Neighbor_Y) :=
+                       To_Normalized (Map (Neighbor_X, Neighbor_Y));
                   end if;
                end;
             end if;
@@ -123,6 +142,7 @@ package body Doze_Game.Logic is
       Prob_Map     : Probability_Map := Blank_Probability_Map;
       Min_X, Min_Y : Map_Position;
       Min_E        : Float := Float'Last;
+      Water_Count  : Integer := 0;
    begin
       Ada.Numerics.Float_Random.Reset (Generator);
 
@@ -140,7 +160,7 @@ package body Doze_Game.Logic is
                end;
             end loop;
          end loop;
-         Collapse (Prob_Map, Min_X, Min_Y, Generator);
+         Collapse (Prob_Map, Min_X, Min_Y, Generator, Water_Count);
          Min_E := Float'Last;
       end loop;
 

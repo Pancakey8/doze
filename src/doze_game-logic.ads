@@ -55,9 +55,10 @@ package Doze_Game.Logic is
    function Entropy (Probability : Tile_Probability) return Float;
 
    procedure Collapse
-     (Map       : in out Probability_Map;
-      X, Y      : Map_Position;
-      Generator : Ada.Numerics.Float_Random.Generator);
+     (Map         : in out Probability_Map;
+      X, Y        : Map_Position;
+      Generator   : Ada.Numerics.Float_Random.Generator;
+      Water_Count : in out Integer);
 
    function Blank_Probability_Map return Probability_Map;
 
