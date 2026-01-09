@@ -261,14 +261,17 @@ package body Doze_Game.Logic is
       begin
          return
            Player_Type'
-             (Health     => 100,
-              Mana       => 30,
-              X          => Player_X,
-              Y          => Player_Y,
-              Prev_X     => Player_X,
-              Prev_Y     => Player_Y,
-              Walk_Delay => 0,
-              Speed      => 20);
+             (Health            => 100,
+              Max_Health        => 100,
+              Mana              => 30,
+              X                 => Player_X,
+              Y                 => Player_Y,
+              Prev_X            => Player_X,
+              Prev_Y            => Player_Y,
+              Walk_Delay        => 0,
+              Speed             => 20,
+              Blocked_Direction => None,
+              Animation         => Anim_Idle);
       end;
    end Default_Player;
 
@@ -305,21 +308,38 @@ package body Doze_Game.Logic is
             Player.X := Player.X + DX;
             Player.Y := Player.Y + DY;
             Player.Walk_Delay := Player_Walk_Duration (Player.Speed, FPS);
+            Player.Animation := Anim_Walking;
             return;
          end if;
 
          if DX < 0 and then Player.X = Map_Position'First then
+            if Player.Blocked_Direction = Left then
+               return;
+            end if;
             Player.X := Map_Position'Last;
             Player.Prev_X := Map_Position'Last;
+            Player.Blocked_Direction := Right;
          elsif DX > 0 and then Player.X = Map_Position'Last then
+            if Player.Blocked_Direction = Right then
+               return;
+            end if;
             Player.X := Map_Position'First;
             Player.Prev_X := Map_Position'First;
+            Player.Blocked_Direction := Left;
          elsif DY < 0 and then Player.Y = Map_Position'First then
+            if Player.Blocked_Direction = Up then
+               return;
+            end if;
             Player.Y := Map_Position'Last;
             Player.Prev_Y := Map_Position'Last;
+            Player.Blocked_Direction := Down;
          elsif DY > 0 and then Player.Y = Map_Position'Last then
+            if Player.Blocked_Direction = Down then
+               return;
+            end if;
             Player.Y := Map_Position'First;
             Player.Prev_Y := Map_Position'First;
+            Player.Blocked_Direction := Up;
          end if;
          Player.Walk_Delay := Player_Walk_Duration (Player.Speed, FPS);
          Generate_Map (Map, Player);
@@ -328,6 +348,12 @@ package body Doze_Game.Logic is
       if Player.Walk_Delay > 0 then
          Player.Walk_Delay := Player.Walk_Delay - 1;
          return;
+      end if;
+
+      if Player.Walk_Delay > -5 and then Player.Animation = Anim_Walking then
+         Player.Walk_Delay := Player.Walk_Delay - 1;
+      else
+         Player.Animation := Anim_Idle;
       end if;
 
       if Raylib.IsKeyDown (Raylib.Key_Right) then

@@ -209,4 +209,12 @@ package Raylib is
 
    function IsKeyDown (Key : Keyboard_Key) return Interfaces.C.C_bool;
    pragma Import (C, IsKeyDown, "IsKeyDown");
+
+   procedure DrawRectangle
+     (Pos_X  : Interfaces.C.int;
+      Pos_Y  : Interfaces.C.int;
+      Width  : Interfaces.C.int;
+      Height : Interfaces.C.int;
+      Col    : Color);
+   pragma Import (C, DrawRectangle, "DrawRectangle");
 end Raylib;

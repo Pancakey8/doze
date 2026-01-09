@@ -77,18 +77,26 @@ begin
            Top_Pad + Float (Player.Prev_Y - 1) * 32.0;
          Duration        : constant Integer :=
            Doze_Game.Logic.Player_Walk_Duration (Player.Speed, FPS);
+         Delay_Val : constant Float := Float'Max (0.0, Float (Player.Walk_Delay));
          World_X         : constant Float :=
            Prev_World_X
            + (Current_World_X - Prev_World_X)
-             * (1.0 - Float (Player.Walk_Delay) / Float (Duration));
+             * (1.0 - Delay_Val / Float (Duration));
          World_Y         : constant Float :=
            Prev_World_Y
            + (Current_World_Y - Prev_World_Y)
-             * (1.0 - Float (Player.Walk_Delay) / Float (Duration));
+             * (1.0 - Delay_Val / Float (Duration));
          Animation_Frame : constant Integer :=
-           (if Player.Walk_Delay /= 0
-            then Timer / FPS mod 2 + 2
-            else Timer / FPS mod 2);
+           Timer
+           / FPS
+           mod 2
+           + (case Player.Animation is
+                when Doze_Game.Logic.Anim_Walking => 2,
+                when Doze_Game.Logic.Anim_Idle    => 0);
+
+         Health_Padding : constant Float := 2.0;
+         Health_Size    : constant Float :=
+           32.0 * Float (Player.Health) / Float (Player.Max_Health);
       begin
          Raylib.DrawTextureRec
            (Player_Tex,
@@ -99,6 +107,18 @@ begin
                Height => 32.0),
             Raylib.Vector2'(X => C_float (World_X), Y => C_float (World_Y)),
             Raylib.Color'(R => 255, G => 255, B => 255, A => 255));
+         Raylib.DrawRectangle
+           (int (World_X - Health_Padding),
+            int (World_Y - Health_Padding - 10.0),
+            int (32.0 + 2.0 * Health_Padding),
+            int (6.0 + 2.0 * Health_Padding),
+            Raylib.Color'(R => 20, G => 20, B => 20, A => 255));
+         Raylib.DrawRectangle
+           (int (World_X),
+            int (World_Y - 10.0),
+            int (Health_Size),
+            int (6.0),
+            Raylib.Color'(R => 250, G => 47, B => 25, A => 255));
       end;
       Raylib.EndDrawing;
       Timer := Timer + 1 rem FPS;

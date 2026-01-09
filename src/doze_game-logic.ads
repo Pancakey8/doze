@@ -62,13 +62,19 @@ package Doze_Game.Logic is
 
    function Blank_Probability_Map return Probability_Map;
 
+   type Direction is (None, Left, Right, Up, Down);
+
+   type Animation_State is (Anim_Idle, Anim_Walking);
+
    type Player_Type is record
-      Health         : Positive;
-      Mana           : Positive;
-      X, Y           : Map_Position;
-      Prev_X, Prev_Y : Map_Position;
-      Walk_Delay     : Integer;
-      Speed          : Integer;
+      Health, Max_Health : Positive;
+      Mana               : Positive;
+      X, Y               : Map_Position;
+      Prev_X, Prev_Y     : Map_Position;
+      Walk_Delay         : Integer;
+      Animation          : Animation_State;
+      Speed              : Integer;
+      Blocked_Direction  : Direction;
    end record;
 
    function Default_Player return Player_Type;
