@@ -269,7 +269,7 @@ package body Doze_Game.Logic is
               Prev_X            => Player_X,
               Prev_Y            => Player_Y,
               Walk_Delay        => 0,
-              Speed             => 20,
+              Speed             => 50,
               Blocked_Direction => None,
               Animation         => Anim_Idle);
       end;

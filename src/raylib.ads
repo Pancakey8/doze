@@ -217,4 +217,10 @@ package Raylib is
       Height : Interfaces.C.int;
       Col    : Color);
    pragma Import (C, DrawRectangle, "DrawRectangle");
+
+   function GetRenderWidth return Interfaces.C.int;
+   pragma Import (C, GetRenderWidth, "GetRenderWidth");
+
+   function GetRenderHeight return Interfaces.C.int;
+   pragma Import (C, GetRenderHeight, "GetRenderHeight");
 end Raylib;
